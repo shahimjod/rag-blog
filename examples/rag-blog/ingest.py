@@ -1,9 +1,10 @@
 import os
 from dotenv import load_dotenv
 from langchain_community.document_loaders import TextLoader
-from langchain_openai import OpenAIEmbeddings
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_pinecone import PineconeVectorStore
+from pinecone import Pinecone
 
 # Load environment variables
 load_dotenv()
@@ -32,14 +33,17 @@ def main():
     texts = text_splitter.split_documents(document)
     print(f"✅ Created {len(texts)} chunks.")
 
-    # Generate embeddings
-    print("🧠 Generating embeddings...")
-    embeddings = OpenAIEmbeddings()
+    # Generate embeddings using Gemini
+    print("🧠 Generating embeddings with Gemini...")
+    embeddings = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
 
+    # Initialize Pinecone
+    pc = Pinecone(api_key=os.environ.get("PINECONE_API_KEY"))
+    
     # Store embeddings in Pinecone
-    index_name = os.environ.get("RAG_BLOG_INDEX_NAME")
+    index_name = "gemini-rag-blog"  # Use the new index created for Gemini embeddings
     print(f"📦 Storing embeddings in Pinecone index: {index_name}")
-    vector_store = PineconeVectorStore(index=index_name, embedding=embeddings)
+    vector_store = PineconeVectorStore(index_name=index_name, embedding=embeddings)
     vector_store.from_documents(texts, embeddings, index_name=index_name)
 
     print("🎉 Ingestion process completed!")
